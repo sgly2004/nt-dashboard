@@ -144,8 +144,10 @@
 ### 现状（Demo 已改造完成，2026-12-10）
 
 - 代码沿用旧南通数据大屏脚手架：Vue 3 + Vite + ECharts 6 + vue-echarts，
-  `base: '/nt-dashboard/'`，深蓝科技风，中央中国地图散点 + 顶卡 + 左右面板 + 底部跑马灯；
+  `base: '/nantong-dashboard/'`（与现网对外路径一致），深蓝科技风，中央中国地图散点 + 顶卡 + 左右面板 + 底部跑马灯；
   **固定 1920×1080 画布等比缩放**，任何窗口下排版一致。
+- **已上线**：2026-12-10 替换旧「南通数据大屏」，挂在 `https://weibusui.com/nantong-dashboard/`
+  （沿用旧面板的对外路径，URL 不变）；旧面板静态目录原样保留，nginx 改一行即可回滚。
 - 品牌已改为「未卜岁」（左上角 + WEBTHREE 图标），全仓不含旧品牌字样。
 - 数据层换成 `src/mock/manju.js`：确定性 hash/PRNG（mulberry32）驱动，
   同日同刻结果一致；含六城产能、21 支承制团队、16 部重点剧目、分发平台、算力消耗。
@@ -159,8 +161,8 @@
 
 1. 用真数据替换 `src/mock/manju.js`（按 E 节企业真实产能起量，落到剧目级）；
 2. 指标字典与阶段字典（承制 6 段 / 分发 4 段）随真数据同步定稿；
-3. 部署路径与 nginx location 定稿（见 `nginx.conf`），
-   目标 `/var/www/nt-dashboard/`，与旧大屏并存或择期切换。
+3. 后续若再调整部署路径，必须同步改 `vite.config.js` 的 `base` 并重新构建，
+   否则静态资源会 404（规则见 `nginx.conf` 顶部注释）。
 
 ---
 
@@ -169,9 +171,18 @@
 - 构建：`npm install && npm run build` → `dist/`。
 - `dist/` 为静态产物，直接由 nginx 托管，**不经由旧站应用**（与旧大屏同构），
   不占用旧站的容器与数据库资源。
-- nginx location 见 `nginx.conf`。**最终路径待定**，先按 `/var/www/nt-dashboard/` 预留。
-- 参考：旧大屏现网 `/etc/nginx/sites-available/<旧站配置文件>:62-68` 是 `alias` 写法，
-  新增 location 必须放在 `location / {}` 之前。
+- **已部署（2026-12-10）**：
+  - 对外地址：`https://weibusui.com/nantong-dashboard/`（沿用旧南通面板路径，URL 不变）
+  - 服务器磁盘：新面板 `/var/www/nt-dashboard/`；旧面板 `/var/www/nantong-dashboard/` 原样保留
+  - nginx location：`/etc/nginx/sites-available/<旧站配置文件>` 的 443 server 内，模板见 `nginx.conf`
+- 发布步骤（可重复执行）：
+  1. `npm run build`，确认 `dist/index.html` 里资源前缀是 `/nantong-dashboard/`；
+  2. `rsync -az --delete dist/ <host>:/var/www/nt-dashboard.staging/`；
+  3. 服务器上 `chown -R www-data:www-data /var/www/nt-dashboard.staging`，
+     再 `mv /var/www/nt-dashboard.staging /var/www/nt-dashboard`（原子切换）；
+  4. 改 nginx 后 `nginx -t && systemctl reload nginx`。
+- 回滚：把 nginx 配置还原成部署前的备份 → `nginx -t` → `systemctl reload nginx`；
+  旧面板目录全程未被修改，回滚立即生效。
 
 ## 五、参考材料
 
