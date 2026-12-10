@@ -12,8 +12,8 @@
 export const CITIES = [
   { name: '湖州', coord: [120.0, 30.87], role: '承制', teams: 3, monthly: 42, active: 68, heat: 92, tag: 'AI 漫剧创作之都' },
   { name: '北京', coord: [116.405, 39.905], role: '承制+分发', teams: 4, monthly: 58, active: 94, heat: 98, tag: '发行实力第一' },
-  { name: '南通', coord: [120.894, 32.016], role: '承制+分发', teams: 2, monthly: 26, active: 41, heat: 74, tag: '总部 · AIGC 产业园' },
-  { name: '杭州', coord: [120.153, 30.287], role: '承制', teams: 5, monthly: 71, active: 112, heat: 96, tag: '制作实力第一' },
+  { name: '南通', coord: [120.894, 32.016], role: '承制+分发', teams: 4, monthly: 64, active: 96, heat: 92, tag: '总部 · AIGC 产业园' },
+  { name: '杭州', coord: [120.153, 30.287], role: '承制', teams: 3, monthly: 71, active: 112, heat: 96, tag: '制作实力第一' },
   { name: '西安', coord: [108.948, 34.263], role: '承制', teams: 3, monthly: 37, active: 59, heat: 85, tag: '制作实力第二' },
   { name: '长沙', coord: [112.982, 28.194], role: '承制+分发', teams: 4, monthly: 49, active: 83, heat: 88, tag: '出海矩阵' }
 ];
@@ -55,9 +55,10 @@ export const PRODUCTION_TEAMS = [
   { city: '长沙', name: '万兴剧厂', genre: '科幻', headcount: 44, monthly: 13, active: 20, progress: 72, status: '正常', compute: 'Vidu Q3' },
   { city: '长沙', name: '灵漫快创', genre: '都市', headcount: 31, monthly: 9, active: 15, progress: 64, status: '正常', compute: '混合' },
   { city: '长沙', name: '星火剧能', genre: '玄幻', headcount: 26, monthly: 8, active: 12, progress: 55, status: '正常', compute: '阿里云' },
-  { city: '南通', name: '顺景文化', genre: '国风', headcount: 42, monthly: 12, active: 19, progress: 69, status: '正常', compute: '中国移动' },
-  { city: '南通', name: '星辰数影', genre: '出海', headcount: 36, monthly: 10, active: 16, progress: 76, status: '正常', compute: '中国移动' },
-  { city: '南通', name: '创造惊喜', genre: 'IP 改编', headcount: 24, monthly: 7, active: 11, progress: 57, status: '预警', compute: '混合' }
+  { city: '南通', name: '顺景文化', genre: '国风', headcount: 52, monthly: 24, active: 26, progress: 78, status: '正常', compute: '中国移动' },
+  { city: '南通', name: '星辰数影', genre: '出海', headcount: 46, monthly: 20, active: 23, progress: 82, status: '正常', compute: '中国移动' },
+  { city: '南通', name: '未卜岁影业', genre: '玄幻', headcount: 40, monthly: 16, active: 19, progress: 74, status: '正常', compute: '自有集群' },
+  { city: '南通', name: '创造惊喜', genre: 'IP 改编', headcount: 30, monthly: 13, active: 15, progress: 63, status: '预警', compute: '混合' }
 ];
 
 /** 在制剧目矩阵（承制进度） */
@@ -65,13 +66,16 @@ export const TITLES = [
   { name: '假西天封不了我真大圣', city: '湖州', team: '漫格动漫', genre: '国风', eps: 96, stage: 'render', progress: 82, eta: '12-18', platform: '红果', heat: 6340 },
   { name: '新九州牧云录', city: '湖州', team: '漫格动漫', genre: '国风', eps: 72, stage: 'delivery', progress: 94, eta: '12-08', platform: '腾讯视频', heat: 5810 },
   { name: '财神天降，送我上青云', city: '西安', team: '灵犀影业', genre: '仿真人', eps: 80, stage: 'delivery', progress: 97, eta: '12-06', platform: '抖音', heat: 7120 },
-  { name: '气运三角洲', city: '长沙', team: '万兴剧厂', genre: '科幻', eps: 60, stage: 'delivery', progress: 99, eta: '12-05', platform: 'TikTok', heat: 8940 },
-  { name: '从赖皮蛇开始吞噬进化', city: '深圳', team: '漫森文化', genre: '玄幻', eps: 88, stage: 'longtail', progress: 100, eta: '已上线', platform: '抖音', heat: 7860 },
+  { name: '气运三角洲', city: '长沙', team: '万兴剧厂', genre: '科幻', eps: 60, stage: 'launch', progress: 88, eta: '12-04', platform: 'TikTok', heat: 8940 },
+  { name: '从赖皮蛇开始吞噬进化', city: '杭州', team: '灵矩动漫', genre: '玄幻', eps: 88, stage: 'longtail', progress: 100, eta: '已上线', platform: '抖音', heat: 7860 },
   { name: '良渚遗孤', city: '湖州', team: '爱优腾影业', genre: '古风', eps: 54, stage: 'review', progress: 86, eta: '12-15', platform: '红果', heat: 4420 },
-  { name: '烈火之路，穿越无人区', city: '郑州', team: '一源万相', genre: '写实', eps: 76, stage: 'traffic', progress: 91, eta: '12-10', platform: '抖音', heat: 5230 },
+  { name: '烈火之路，穿越无人区', city: '西安', team: '灵犀影业', genre: '仿真人', eps: 76, stage: 'traffic', progress: 91, eta: '12-10', platform: '抖音', heat: 5230 },
+
   { name: '装穷回家，亲戚悔青肠子', city: '西安', team: '星火动漫', genre: '都市', eps: 68, stage: 'assets', progress: 48, eta: '12-28', platform: '红果', heat: 3160 },
-  { name: '死亡回执', city: '南通', team: '顺景文化', genre: '悬疑', eps: 52, stage: 'render', progress: 73, eta: '12-22', platform: 'YouTube', heat: 2640 },
-  { name: '聚宝仙盆之杂灵根才是真BOSS', city: '北京', team: '掌阅科技', genre: '玄幻', eps: 120, stage: 'longtail', progress: 100, eta: '已上线', platform: '红果', height: 0, heat: 4160 },
+  { name: '死亡回执', city: '南通', team: '顺景文化', genre: '悬疑', eps: 52, stage: 'delivery', progress: 92, eta: '12-05', platform: '红果', heat: 4180 },
+  { name: '江海长歌', city: '南通', team: '星辰数影', genre: '国风', eps: 60, stage: 'review', progress: 84, eta: '12-09', platform: '抖音', heat: 3180 },
+  { name: '风起謇公', city: '南通', team: '创造惊喜', genre: '年代', eps: 48, stage: 'render', progress: 67, eta: '12-14', platform: '红果', heat: 2260 },
+  { name: '聚宝仙盆之杂灵根才是真BOSS', city: '北京', team: '掌阅科技', genre: '玄幻', eps: 120, stage: 'longtail', progress: 100, eta: '已上线', platform: '红果', eps: 120, heat: 4160 },
   { name: '南岭诡事', city: '长沙', team: '秦九网络', genre: '悬疑', eps: 64, stage: 'storyboard', progress: 34, eta: '01-08', platform: '待定', heat: 0 },
   { name: '长安十二时辰·漫剧版', city: '西安', team: '西影制作中心', genre: '年代', eps: 58, stage: 'script', progress: 22, eta: '01-15', platform: '待定', heat: 0 },
   { name: '星海拾遗', city: '杭州', team: '云繁工作室', genre: '科幻', eps: 70, stage: 'assets', progress: 55, eta: '12-26', platform: '快手', heat: 3880 },
@@ -89,12 +93,28 @@ export const PLATFORMS = [
   { name: 'YouTube', city: '南通', eps: 38, heat: 4600, share: 3, color: '#fb7185' }
 ];
 
-/** 产能瓶颈（行业共性问题） */
-export const BOTTLENECKS = [
-  { label: '复合型人才缺口', value: 68, color: '#ff3b5c', desc: '熟悉 AI 分镜与角色一致性控制的人才不足' },
-  { label: '爆款产出率', value: 42, color: '#fbbf24', desc: '破亿仅占上线量 0.47%，供给端内卷加剧' },
-  { label: '算力成本压力', value: 57, color: '#a855f7', desc: '精品级单集算力成本显著高于常规内容' }
-];
+/**
+ * 算力消耗（并发 / QPS / QPM）
+ * 主力：Seedance 全系 + happywan / sand.ai / aesd 三个算力通道
+ * 零星：其余模型仅少量调用
+ */
+export const COMPUTE_LOAD = {
+  main: [
+    { key: 'sd25', name: 'Seedance 2.5', kind: 'model', supplier: 'happywan', concurrency: 128, qps: 46.2, qpm: 2772 },
+    { key: 'sd25f', name: 'Seedance 2.5 Flash', kind: 'model', supplier: 'sand.ai', concurrency: 96, qps: 38.7, qpm: 2322 },
+    { key: 'sd20', name: 'Seedance 2.0', kind: 'model', supplier: 'aesd', concurrency: 74, qps: 24.5, qpm: 1470 },
+    { key: 'sd20f', name: 'Seedance 2.0 Fast', kind: 'model', supplier: 'happywan', concurrency: 61, qps: 19.8, qpm: 1188 },
+    { key: 'sd20m', name: 'Seedance 2.0 Mini', kind: 'model', supplier: 'sand.ai', concurrency: 43, qps: 12.4, qpm: 744 },
+    { key: 'happywan', name: 'happywan', kind: 'channel', supplier: '直连通道', concurrency: 52, qps: 16.4, qpm: 984 },
+    { key: 'sandai', name: 'sand.ai', kind: 'channel', supplier: '直连通道', concurrency: 44, qps: 13.1, qpm: 786 },
+    { key: 'aesd', name: 'aesd', kind: 'channel', supplier: '直连通道', concurrency: 31, qps: 9.2, qpm: 552 }
+  ],
+  minor: [
+    { key: 'sd4', name: 'Seedream 4.0', kind: 'model', supplier: 'aesd', concurrency: 9, qps: 1.7, qpm: 102 },
+    { key: 'sd2', name: 'SD2 自研', kind: 'model', supplier: '自建集群', concurrency: 6, qps: 1.1, qpm: 66 },
+    { key: 'flux', name: 'Flux-1.1', kind: 'model', supplier: '代理', concurrency: 3, qps: 0.5, qpm: 30 }
+  ]
+};
 
 /** 政策支持（六城） */
 export const POLICIES = [
@@ -130,12 +150,12 @@ export const NOTICES = [
 
 /** 全局汇总基线 */
 export const TOTALS = {
-  activeTitles: 86,
-  monthlyCapacity: 283,
-  onlineEpisodes: 1246,
-  totalHeat: 89200,
+  activeTitles: 92,
+  monthlyCapacity: 321,
+  onlineEpisodes: 1396,
+  totalHeat: 93400,
   teams: 21,
-  headcount: 964,
+  headcount: 1032,
   avgCycle: 7.4,
   hitRate: 4.8
 };
@@ -180,7 +200,7 @@ export default {
   PRODUCTION_TEAMS,
   TITLES,
   PLATFORMS,
-  BOTTLENECKS,
+  COMPUTE_LOAD,
   POLICIES,
   NOTICES,
   TOTALS

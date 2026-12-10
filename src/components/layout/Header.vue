@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref, computed } from 'vue';
 import dayjs from 'dayjs';
 import { CITIES, TOTALS } from '../../mock/manju.js';
+import logoMark from '../../assets/webthree-mark.png';
 
 const currentTime = ref('');
 const currentDate = ref('');
@@ -29,14 +30,10 @@ onUnmounted(() => {
   <header class="header">
     <div class="header-side left">
       <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 7h16v10H4z" fill="none" stroke="currentColor" stroke-width="1.6" />
-          <path d="M4 7l3.2 4L4 15M20 7l-3.2 4L20 15" fill="none" stroke="currentColor" stroke-width="1.6" />
-          <circle cx="12" cy="11" r="2.4" fill="currentColor" />
-        </svg>
+        <img class="brand-mark" :src="logoMark" alt="未卜岁 WEBTHREE" />
         <div class="brand-text">
-          <div class="brand-name">岁衍 MaaS</div>
-          <div class="brand-sub">MANJU PRODUCTION NETWORK</div>
+          <div class="brand-name">未卜岁</div>
+          <div class="brand-sub">WEBTHREE · MANJU NETWORK</div>
         </div>
       </div>
       <div class="status-chip">
@@ -47,7 +44,7 @@ onUnmounted(() => {
 
     <div class="header-center">
       <h1 class="title" data-text="漫剧综合看板">漫剧综合看板</h1>
-      <div class="title-sub">承制 · 分发 · 上线 全链路运营态势</div>
+      <div class="title-sub">承制 · 分发 · 上线 · 算力 全链路运营态势</div>
     </div>
 
     <div class="header-side right">
@@ -121,18 +118,18 @@ onUnmounted(() => {
   gap: 9px;
 }
 .brand-mark {
-  width: 30px;
-  height: 30px;
-  color: var(--neon-cyan);
-  filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.8));
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.45));
 }
 .brand-name {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--text-hi);
-  text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
 }
 .brand-sub {
   font-family: var(--font-mono);
