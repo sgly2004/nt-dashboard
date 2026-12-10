@@ -49,8 +49,18 @@ const stageMeta = computed(() => {
   return map;
 });
 
+// eta 形如 MM-DD，跨年时 1 月排在 12 月之后
+const etaKey = (eta) => {
+  const m = /^(\d{2})-(\d{2})$/.exec(eta);
+  if (!m) return Number.MAX_SAFE_INTEGER;
+  const month = Number(m[1]);
+  return (month <= 9 ? month + 12 : month) * 100 + Number(m[2]);
+};
+
 const inProduction = computed(() =>
-  TITLES.filter((t) => t.progress < 100).slice(0, 7)
+  TITLES.filter((t) => t.progress < 100)
+    .sort((a, b) => etaKey(a.eta) - etaKey(b.eta))
+    .slice(0, 7)
 );
 
 // 算力行：主力 + 零星，按 QPS 降序
