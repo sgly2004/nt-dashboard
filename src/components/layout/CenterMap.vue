@@ -1,203 +1,185 @@
 <script setup>
-import { onMounted, ref, onUnmounted } from 'vue';
+import { computed } from 'vue';
 import * as echarts from 'echarts';
-import { dashboardMockData } from '../../mock/index.js';
+import ChartBox from '../charts/ChartBox.vue';
 import chinaMapData from '../../assets/china.json';
+import { CITIES, TITLES } from '../../mock/manju.js';
 
-const { mapData, systemMonitoring } = dashboardMockData;
+// ECharts 地图必须先注册，否则 geo 组件不会渲染
+echarts.registerMap('china', chinaMapData);
 
-const mapChartRef = ref(null);
-let chart = null;
+const hub = { name: '南通', coord: [120.894, 32.016] };
 
-const monitors = [
-  { key: 'apiGateway', label: 'API 网关', value: systemMonitoring.apiGateway.qps, unit: 'OPS' },
-  { key: 'scheduling', label: '调度服务', value: systemMonitoring.scheduling.health, unit: '% 健康' },
-  { key: 'settlement', label: '结算服务', value: systemMonitoring.settlement.health, unit: '% 健康' },
-  { key: 'cacheHit', label: '缓存命中', value: systemMonitoring.cacheHit.rate, unit: '%' },
-  { key: 'dbResponse', label: '数据库响应', value: systemMonitoring.dbResponse.ms, unit: 'ms' }
-];
+// 承制飞线：各承制城市 → 南通（承制产能汇流）
+const prodLines = computed(() =>
+  CITIES.filter((c) => c.name !== '南通').map((c) => ({
+    coords: [c.coord, hub.coord],
+    lineStyle: {
+      color: '#00f0ff',
+      width: c.role.includes('分发') ? 2 : 1.2,
+      opacity: 0.45
+    }
+  }))
+);
 
-const cityCoordinates = {
-  '北京': [116.405285, 39.904989],
-  '天津': [117.190182, 39.125596],
-  '沈阳': [123.429096, 41.796767],
-  '郑州': [113.665412, 34.757975],
-  '合肥': [117.283042, 31.861191],
-  '厦门': [118.089425, 24.479834],
-  '深圳': [114.05956, 22.54286],
-  '上海': [121.472644, 31.231706],
-  '杭州': [120.153576, 30.287459],
-  '成都': [104.065735, 30.659462],
-  '西安': [108.948024, 34.263161],
-  '广州': [113.280637, 23.125178],
-  '武汉': [114.298572, 30.584355],
-  '重庆': [106.504962, 29.533155],
-  '南京': [118.767413, 32.041544],
-  '长沙': [112.982279, 28.19409],
-  '南通': [120.894291, 32.016212]
-};
+// 分发飞线：南通 → 各分发城市
+const distLines = computed(() =>
+  CITIES.filter((c) => c.role.includes('分发') && c.name !== '南通').map((c) => ({
+    coords: [hub.coord, c.coord],
+    lineStyle: { color: '#ff2d95', width: 1.6, opacity: 0.5 }
+  }))
+);
 
-const nantong = cityCoordinates['南通'];
+const mapOption = computed(() => {
+  const maxMonthly = Math.max(...CITIES.map((c) => c.monthly));
 
-const initMapChart = () => {
-  echarts.registerMap('china', chinaMapData);
-  chart = echarts.init(mapChartRef.value);
-
-  // 流入线数据（城市 → 南通），青色
-  const inflowLinesData = mapData.inflowLines.map(city => ({
-    coords: [cityCoordinates[city], nantong]
-  }));
-
-  // 流出线数据（南通 → 资源方城市），绿色
-  const outflowLinesData = mapData.outflowLines.map(city => ({
-    coords: [nantong, cityCoordinates[city]]
-  }));
-
-  // 流入城市散点（不含南通）
-  const inflowScatter = mapData.inflowLines.map(name => ({
-    name,
-    value: cityCoordinates[name].concat([30])
-  }));
-
-  // 流出城市散点（资源方，绿色）
-  const outflowScatter = mapData.outflowLines.map(name => ({
-    name,
-    value: cityCoordinates[name].concat([50])
-  }));
-
-  // 南通中心点
-  const centerData = [{ name: '南通', value: nantong.concat([1000]) }];
-
-  const option = {
+  return {
+    backgroundColor: 'transparent',
     geo: {
       map: 'china',
-      zoom: 1.25,
-      center: [105, 36],
+      roam: false,
+      zoom: 1.22,
+      center: [107, 33],
       label: { show: false },
       itemStyle: {
-        areaColor: '#051839',
-        borderColor: '#0C4080',
-        borderWidth: 1
+        areaColor: '#070f22',
+        borderColor: 'rgba(0, 240, 255, 0.22)',
+        borderWidth: 1,
+        shadowColor: 'rgba(0, 240, 255, 0.28)',
+        shadowBlur: 12
       },
       emphasis: {
-        itemStyle: { areaColor: '#0A2B5E', borderColor: '#00F0FF', borderWidth: 1 },
-        label: { show: true, color: '#FFF', fontSize: 12 }
+        disabled: true
       }
     },
     series: [
-      // 流入城市散点（青色）
-      {
-        type: 'effectScatter',
-        coordinateSystem: 'geo',
-        zlevel: 2,
-        rippleEffect: { scale: 3, brushType: 'stroke' },
-        label: { show: true, position: 'right', formatter: '{b}', color: '#89D4F5', fontSize: 11 },
-        symbolSize: 4,
-        itemStyle: { color: '#00DEFF' },
-        data: inflowScatter
-      },
-      // 流出城市散点（绿色）
-      {
-        type: 'effectScatter',
-        coordinateSystem: 'geo',
-        zlevel: 2,
-        rippleEffect: { scale: 4, brushType: 'fill' },
-        label: { show: true, position: 'right', formatter: '{b}', color: '#7FFFC4', fontSize: 11 },
-        symbolSize: 6,
-        itemStyle: { color: '#00C95A', shadowBlur: 8, shadowColor: '#00C95A' },
-        data: outflowScatter
-      },
-      // 南通中心（高亮）
-      {
-        type: 'effectScatter',
-        coordinateSystem: 'geo',
-        zlevel: 3,
-        rippleEffect: { scale: 6, brushType: 'fill' },
-        label: {
-          show: true, position: 'right', formatter: '{b}',
-          color: '#00F0FF', fontSize: 16, fontWeight: 'bold'
-        },
-        symbolSize: 14,
-        itemStyle: { color: '#00F0FF', shadowBlur: 12, shadowColor: '#00F0FF' },
-        data: centerData
-      },
-      // 流入飞线（青色 → 南通）
       {
         type: 'lines',
+        coordinateSystem: 'geo',
         zlevel: 1,
         effect: {
           show: true,
-          period: 5,
-          trailLength: 0.12,
-          color: '#00DEFF',
-          symbolSize: 3
+          period: 4,
+          trailLength: 0.22,
+          symbol: 'arrow',
+          symbolSize: 5,
+          color: '#00f0ff'
         },
-        lineStyle: {
-          color: '#00DEFF',
-          width: 1,
-          opacity: 0.35,
-          curveness: 0.2
-        },
-        data: inflowLinesData
+        lineStyle: { curveness: 0.22 },
+        data: prodLines.value
       },
-      // 流出飞线（绿色，从南通出发）
       {
         type: 'lines',
+        coordinateSystem: 'geo',
         zlevel: 1,
         effect: {
           show: true,
           period: 3,
-          trailLength: 0.15,
-          color: '#00C95A',
-          symbolSize: 4
+          trailLength: 0.26,
+          symbol: 'arrow',
+          symbolSize: 6,
+          color: '#ff2d95'
         },
-        lineStyle: {
-          color: '#00C95A',
-          width: 1.5,
-          opacity: 0.5,
-          curveness: 0.25
+        lineStyle: { curveness: 0.28 },
+        data: distLines.value
+      },
+      {
+        name: '城市',
+        type: 'effectScatter',
+        coordinateSystem: 'geo',
+        zlevel: 3,
+        rippleEffect: { scale: 3.4, brushType: 'stroke' },
+        symbolSize: (val) => 8 + (val[2] / maxMonthly) * 16,
+        label: {
+          show: true,
+          position: 'right',
+          distance: 6,
+          formatter: (p) => p.name + '  ' + p.value[2] + '部',
+          color: '#dff4ff',
+          fontSize: 10.5,
+          fontFamily: 'JetBrains Mono',
+          textShadowColor: '#04070f',
+          textShadowBlur: 6
         },
-        data: outflowLinesData
+        itemStyle: {
+          color: (p) => (p.data.heat > 90 ? '#ff2d95' : p.data.heat > 80 ? '#a855f7' : '#00f0ff'),
+          shadowBlur: 14,
+          shadowColor: (p) => (p.data.heat > 90 ? '#ff2d95' : p.data.heat > 80 ? '#a855f7' : '#00f0ff')
+        },
+        data: CITIES.map((c) => ({
+          name: c.name,
+          value: c.coord.concat([c.monthly]),
+          heat: c.heat
+        }))
+      },
+      {
+        name: '总部',
+        type: 'effectScatter',
+        coordinateSystem: 'geo',
+        zlevel: 4,
+        rippleEffect: { scale: 6, brushType: 'fill' },
+        symbolSize: 17,
+        label: {
+          show: true,
+          position: 'bottom',
+          distance: 8,
+          formatter: '南通 · 总部',
+          color: '#ffffff',
+          fontSize: 12,
+          fontWeight: 700,
+          textShadowColor: '#04070f',
+          textShadowBlur: 8
+        },
+        itemStyle: {
+          color: '#00f0ff',
+          shadowBlur: 22,
+          shadowColor: '#00f0ff',
+          borderColor: '#ffffff',
+          borderWidth: 1.5
+        },
+        data: [{ name: '南通', value: hub.coord.concat([26]) }]
       }
     ]
   };
-
-  chart.setOption(option);
-};
-
-onMounted(() => {
-  initMapChart();
-  window.addEventListener('resize', handleResize);
 });
 
-const handleResize = () => {
-  if (chart) chart.resize();
-};
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize);
-  if (chart) chart.dispose();
-});
+// 城市速览卡片
+const cityCards = computed(() =>
+  [...CITIES].sort((a, b) => b.monthly - a.monthly)
+);
 </script>
 
 <template>
   <div class="center-map">
-    <!-- 地图主体 -->
-    <div class="map-container" ref="mapChartRef">
-      <!-- 遮住南海诸岛小方框，用标准占位框替代 -->
-      <div class="nanhai-mask">
-        <span class="nanhai-label">南海<br/>诸岛</span>
+    <div class="map-head">
+      <div class="map-legend">
+        <span class="lg"><i class="dot prod"></i>承制城市</span>
+        <span class="lg"><i class="dot dist"></i>承制+分发</span>
+        <span class="lg"><i class="dash prod"></i>产能汇流</span>
+        <span class="lg"><i class="dash dist"></i>分发通道</span>
+      </div>
+      <div class="map-stat">
+        重点剧目 <b class="num">{{ TITLES.length }}</b> 部 · 覆盖 <b class="num">6</b> 城
       </div>
     </div>
 
-    <!-- 系统监控条（夹在左右面板之间的底部区域）-->
-    <div class="monitoring-strip">
-      <div class="monitor-card" v-for="item in monitors" :key="item.key">
-        <div class="icon-dot"></div>
-        <div class="info">
-          <div class="label">{{ item.label }}</div>
-          <div class="value">{{ item.value }}<span> {{ item.unit }}</span></div>
+    <div class="map-wrap">
+      <ChartBox :option="mapOption" />
+      <div class="radar-sweep"></div>
+    </div>
+
+    <div class="city-strip">
+      <div v-for="c in cityCards" :key="c.name" class="city-card" :class="{ dist: c.role.includes('分发') }">
+        <div class="cc-top">
+          <span class="cc-name">{{ c.name }}</span>
+          <span class="cc-tag">{{ c.tag }}</span>
         </div>
+        <div class="cc-nums">
+          <div class="cc-num"><b class="num">{{ c.monthly }}</b><span>部/月</span></div>
+          <div class="cc-num"><b class="num">{{ c.active }}</b><span>在制集</span></div>
+          <div class="cc-num"><b class="num">{{ c.teams }}</b><span>团队</span></div>
+        </div>
+        <div class="cc-bar"><span :style="{ width: c.heat + '%' }"></span></div>
       </div>
     </div>
   </div>
@@ -205,100 +187,150 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .center-map {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 8px;
+}
+
+.map-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+.map-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 10.5px;
+  color: var(--text-low);
+}
+.lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+}
+.dot.prod { background: #00f0ff; box-shadow: 0 0 6px #00f0ff; }
+.dot.dist { background: #ff2d95; box-shadow: 0 0 6px #ff2d95; }
+.dash {
+  width: 16px; height: 2px;
+}
+.dash.prod { background: linear-gradient(90deg, #00f0ff, transparent); }
+.dash.dist { background: linear-gradient(90deg, #ff2d95, transparent); }
+.map-stat {
+  font-size: 11px;
+  color: var(--text-mid);
+  b { color: var(--neon-cyan); font-size: 13px; }
+}
+
+.map-wrap {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(0, 120, 255, 0.11), transparent 62%),
+    linear-gradient(180deg, rgba(0, 240, 255, 0.035), transparent);
+  border: 1px solid rgba(0, 240, 255, 0.11);
+  overflow: hidden;
+}
 
-  .map-container {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    position: relative;
+/* 扫描光束：圆形遮罩，避免 conic-gradient 露出方形硬边 */
+.radar-sweep {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 52%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(0, 240, 255, 0.22) 0deg,
+    rgba(0, 240, 255, 0.06) 22deg,
+    transparent 62deg,
+    transparent 360deg
+  );
+  /* 径向淡出 + 圆形裁剪，保证边缘不出现矩形边界 */
+  -webkit-mask-image: radial-gradient(circle, #000 32%, rgba(0, 0, 0, 0.35) 62%, transparent 78%);
+  mask-image: radial-gradient(circle, #000 32%, rgba(0, 0, 0, 0.35) 62%, transparent 78%);
+  animation: spin 9s linear infinite;
+  pointer-events: none;
+  opacity: 0.75;
+}
 
-    // 遮住 ECharts 自动渲染的南海诸岛惯例小框，替换为简洁占位框
-    .nanhai-mask {
-      position: absolute;
-      bottom: 2px;
-      right: 2px;
-      width: 106px;
-      height: 82px;
-      background: #061026;
-      border: 1px solid #0C4080;
-      z-index: 5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+.nanhai-mask {
+  display: none;
+}
 
-      .nanhai-label {
-        font-size: 11px;
-        color: #4A6080;
-        text-align: center;
-        line-height: 1.4;
-        letter-spacing: 1px;
-      }
-    }
+.city-strip {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.city-card {
+  min-width: 0;
+  padding: 7px 9px;
+  background: var(--bg-panel);
+  border: 1px solid rgba(0, 240, 255, 0.14);
+  border-top: 1px solid rgba(0, 240, 255, 0.4);
+  transition: transform var(--dur-fast), box-shadow var(--dur-fast);
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
   }
-
-  .monitoring-strip {
-    flex-shrink: 0;
-    height: 80px;
-    display: flex;
-    align-items: stretch;
-    gap: 12px;
-    padding: 8px 12px;
-    background: rgba(6, 16, 38, 0.7);
-    border-top: 1px solid rgba(0, 222, 255, 0.15);
-
-    .monitor-card {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(0, 114, 255, 0.08);
-      border: 1px solid rgba(0, 222, 255, 0.18);
-      border-radius: 6px;
-      padding: 0 12px;
-      transition: border-color 0.3s;
-
-      &:hover {
-        border-color: rgba(0, 222, 255, 0.5);
-      }
-
-      .icon-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #00C95A;
-        box-shadow: 0 0 6px #00C95A;
-        flex-shrink: 0;
-      }
-
-      .info {
-        .label {
-          font-size: 11px;
-          color: #8BA2C1;
-          white-space: nowrap;
-        }
-
-        .value {
-          font-size: 22px;
-          font-weight: bold;
-          color: #00F0FF;
-          font-family: 'Oswald', sans-serif;
-          line-height: 1.2;
-
-          span {
-            font-size: 11px;
-            color: #A0B1CE;
-            font-family: sans-serif;
-            font-weight: normal;
-          }
-        }
-      }
-    }
+  &.dist {
+    border-top-color: rgba(255, 45, 149, 0.5);
+  }
+}
+.cc-top {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.cc-name {
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  color: var(--text-hi);
+}
+.dist .cc-name { color: #ff8dc4; }
+.cc-tag {
+  font-size: 9px; color: var(--text-low);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cc-nums {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 5px;
+}
+.cc-num {
+  display: flex; align-items: baseline; gap: 2px;
+  b {
+    font-family: var(--font-display);
+    font-size: 15px; font-weight: 700;
+    color: var(--neon-cyan);
+  }
+  .dist & b { color: #ff8dc4; }
+  span { font-size: 8.5px; color: var(--text-low); }
+}
+.cc-bar {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  span {
+    display: block; height: 100%;
+    background: linear-gradient(90deg, #0891b2, var(--neon-cyan));
+    box-shadow: 0 0 6px rgba(0, 240, 255, 0.6);
+  }
+  .dist & span {
+    background: linear-gradient(90deg, #9d174d, var(--neon-magenta));
+    box-shadow: 0 0 6px rgba(255, 45, 149, 0.6);
   }
 }
 </style>

@@ -1,217 +1,97 @@
 <script setup>
-import { onMounted, ref, shallowRef, onUnmounted, watch, nextTick } from 'vue';
-import * as echarts from 'echarts';
-import { dashboardMockData } from '../../mock/index.js';
-import { useDashboardData } from '../../composables/useDashboardData.js';
+import { computed } from 'vue';
+import ChartBox from '../charts/ChartBox.vue';
+import { CITIES, PRODUCTION_TEAMS } from '../../mock/manju.js';
 
-const { statusDistribution } = dashboardMockData;
-const {
-  topCitiesData,
-  trendSeries,
-  totalInvocationsActual
-} = useDashboardData();
+const cityRows = computed(() => [...CITIES].sort((a, b) => b.monthly - a.monthly));
+const teams = computed(() => [...PRODUCTION_TEAMS].sort((a, b) => b.monthly - a.monthly).slice(0, 8));
 
-const barChartRef = ref(null);
-const lineChartRef = ref(null);
-const statusChartRef = ref(null);
+function barColor(heat) {
+  const c1 = heat > 90 ? '#ff2d95' : heat > 80 ? '#a855f7' : '#00f0ff';
+  const c2 = heat > 90 ? '#7c3aed' : heat > 80 ? '#5b21b6' : '#0891b2';
+  return { type: 'linear', x: 0, y: 0, x2: 1, y2: 0, colorStops: [{ offset: 0, color: c2 }, { offset: 1, color: c1 }] };
+}
 
-const charts = shallowRef([]);
-
-const getBarOption = () => {
-  const topCities = topCitiesData.value;
-  const yAxisData = topCities.map(item => item.name).reverse();
-  const seriesData = topCities.map(item => item.value).reverse();
+const cityOption = computed(() => {
+  const rows = [...cityRows.value].reverse();
   return {
-    grid: { top: 10, right: 80, bottom: 0, left: 60 },
-    xAxis: { type: 'value', show: false },
-    yAxis: {
-      type: 'category',
-      data: yAxisData,
+    grid: { left: 4, right: 44, top: 8, bottom: 2, containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: 'rgba(8, 14, 30, 0.94)',
+      borderColor: 'rgba(0, 240, 255, 0.4)',
+      textStyle: { color: '#e6f2ff', fontSize: 11 }
+    },
+    xAxis: {
+      type: 'value',
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#A0B1CE', fontSize: 12 }
+      splitLine: { lineStyle: { color: 'rgba(0, 240, 255, 0.07)' } },
+      axisLabel: { color: '#5b6f95', fontSize: 9, fontFamily: 'JetBrains Mono' }
+    },
+    yAxis: {
+      type: 'category',
+      data: rows.map((r) => r.name),
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#9fb3d4', fontSize: 11, fontFamily: 'Noto Sans SC', fontWeight: 500 }
     },
     series: [{
       type: 'bar',
-      barWidth: 10,
-      itemStyle: {
-        color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
-          { offset: 0, color: '#00F0FF' },
-          { offset: 1, color: '#0052FF' }
-        ]),
-        borderRadius: [0, 5, 5, 0]
-      },
+      data: rows.map((r) => ({ value: r.monthly, itemStyle: { color: barColor(r.heat) } })),
+      barWidth: 9,
+      itemStyle: { borderRadius: [0, 3, 3, 0] },
       label: {
-        show: true, position: 'right', color: '#FFFFFF', fontSize: 12,
-        formatter: (params) => params.value.toLocaleString()
+        show: true, position: 'right',
+        formatter: '{c} 部',
+        color: '#7fe9ff', fontSize: 10, fontFamily: 'JetBrains Mono'
       },
-      data: seriesData
+      animationDuration: 900,
+      animationEasing: 'cubicOut'
     }]
   };
-};
-
-const getLineOption = () => {
-  const t = trendSeries.value;
-  return {
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: 'rgba(6, 16, 38, 0.8)',
-      borderColor: '#113264',
-      textStyle: { color: '#FFF' }
-    },
-    legend: {
-      data: ['调用量 (万)', 'Token消耗 (万)'],
-      textStyle: { color: '#A0B1CE' },
-      top: 0, right: 0, icon: 'circle', itemWidth: 8, itemHeight: 8
-    },
-    grid: { top: 30, right: 10, bottom: 20, left: 40 },
-    xAxis: {
-      type: 'category', boundaryGap: false, data: t.labels,
-      axisLine: { lineStyle: { color: '#113264' } },
-      axisLabel: { color: '#A0B1CE' }
-    },
-    yAxis: {
-      type: 'value',
-      splitLine: { show: true, lineStyle: { color: 'rgba(255, 255, 255, 0.05)', type: 'dashed' } },
-      axisLabel: { color: '#A0B1CE' }
-    },
-    series: [
-      {
-        name: '调用量 (万)', type: 'line', smooth: true, symbol: 'none',
-        lineStyle: { color: '#00DEFF', width: 2 },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(0, 222, 255, 0.3)' },
-            { offset: 1, color: 'rgba(0, 222, 255, 0)' }
-          ])
-        },
-        data: t.invocation
-      },
-      {
-        name: 'Token消耗 (万)', type: 'line', smooth: true, symbol: 'none',
-        lineStyle: { color: '#B072FF', width: 2 },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(176, 114, 255, 0.3)' },
-            { offset: 1, color: 'rgba(176, 114, 255, 0)' }
-          ])
-        },
-        data: t.token
-      }
-    ]
-  };
-};
-
-const getStatusOption = () => ({
-  /** 饼图在窄容器内原 center:30% 外径过大导致左侧被裁切；改为正圆心并略缩半径 */
-  tooltip: {
-    trigger: 'item',
-    backgroundColor: 'rgba(6, 16, 38, 0.8)',
-    borderColor: '#113264',
-    textStyle: { color: '#FFF' },
-    formatter: '{b}: {c}%'
-  },
-  title: {
-    show: true,
-    text: totalInvocationsActual.value.toLocaleString(),
-    subtext: '总请求',
-    left: 'center',
-    top: 'middle',
-    textAlign: 'center',
-    textStyle: {
-      color: '#FFF',
-      fontSize: 16,
-      fontWeight: 'bold',
-      fontFamily: 'Oswald, "DingTalk JinBuTi", sans-serif'
-    },
-    subtextStyle: { color: '#8BA2C1', fontSize: 11, fontWeight: 'normal' },
-    itemGap: 5
-  },
-  color: statusDistribution.details.map(i => i.color),
-  series: [{
-    name: '状态分布', type: 'pie',
-    center: ['50%', '50%'],
-    radius: ['44%', '60%'],
-    avoidLabelOverlap: false,
-    label: { show: false },
-    labelLine: { show: false },
-    data: statusDistribution.details,
-    itemStyle: { borderWidth: 2, borderColor: '#061026' }
-  }]
-});
-
-const initBarChart = () => {
-  if (!barChartRef.value) return;
-  const chart = echarts.init(barChartRef.value);
-  chart.setOption(getBarOption());
-  charts.value.push(chart);
-};
-
-const initLineChart = () => {
-  if (!lineChartRef.value) return;
-  const chart = echarts.init(lineChartRef.value);
-  chart.setOption(getLineOption());
-  charts.value.push(chart);
-};
-
-const initStatusChart = () => {
-  if (!statusChartRef.value) return;
-  const chart = echarts.init(statusChartRef.value);
-  chart.setOption(getStatusOption());
-  charts.value.push(chart);
-};
-
-const updateAllCharts = () => {
-  if (charts.value.length < 3) return;
-  charts.value[0].setOption(getBarOption());
-  charts.value[1].setOption(getLineOption());
-  charts.value[2].setOption(getStatusOption());
-};
-
-onMounted(() => {
-  nextTick(() => {
-    initBarChart();
-    initLineChart();
-    initStatusChart();
-  });
-  window.addEventListener('resize', handleResize);
-});
-
-watch([topCitiesData, trendSeries, totalInvocationsActual], () => {
-  nextTick(() => updateAllCharts());
-}, { deep: true });
-
-const handleResize = () => {
-  charts.value.forEach(c => c.resize());
-};
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize);
-  charts.value.forEach(c => c.dispose());
 });
 </script>
 
 <template>
   <div class="left-panel">
-    <div class="panel-container">
-      <div class="panel-title">实时调用流入 TOP10 城市</div>
-      <div class="chart-container" ref="barChartRef"></div>
+    <div class="panel city-panel">
+      <div class="panel-title">
+        <span class="bar"></span>
+        <span>六城月产能对比</span>
+        <span class="sub">单位：部/月</span>
+      </div>
+      <div class="panel-body">
+        <ChartBox :option="cityOption" />
+      </div>
     </div>
 
-    <div class="panel-container">
-      <div class="panel-title">请求趋势（近 24 小时）</div>
-      <div class="chart-container" ref="lineChartRef"></div>
-    </div>
-
-    <div class="panel-container">
-      <div class="panel-title">调用状态分布 (今日)</div>
-      <div class="chart-wrapper">
-        <div class="chart-container status-pie" ref="statusChartRef"></div>
-        <div class="legend-list">
-          <div v-for="(item, index) in statusDistribution.details" :key="index" class="legend-item">
-            <span class="dot" :style="{ backgroundColor: item.color }"></span>
-            <span class="name">{{ item.name }}</span>
-            <span class="value">{{ item.value.toFixed(2) }}%</span>
+    <div class="panel team-panel">
+      <div class="panel-title">
+        <span class="bar"></span>
+        <span>承制团队产能榜</span>
+        <span class="sub">TOP 8 / 21</span>
+      </div>
+      <div class="panel-body list">
+        <div v-for="(t, i) in teams" :key="t.name" class="team-row">
+          <span class="rank" :class="{ top: i < 3 }">{{ i + 1 }}</span>
+          <div class="info">
+            <div class="line1">
+              <span class="name">{{ t.name }}</span>
+              <span class="city">{{ t.city }}</span>
+              <span class="genre">{{ t.genre }}</span>
+            </div>
+            <div class="line2">
+              <div class="bar-track">
+                <div class="bar-fill" :style="{ width: t.progress + '%' }"></div>
+              </div>
+              <span class="pct num">{{ t.progress }}%</span>
+            </div>
+          </div>
+          <div class="right">
+            <div class="monthly num">{{ t.monthly }}<span>部</span></div>
+            <div class="status" :class="t.status">{{ t.status }}</div>
           </div>
         </div>
       </div>
@@ -221,74 +101,68 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .left-panel {
-  width: 430px;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding-left: 20px;
-  gap: 16px;
-
-  .panel-container {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 0;
-
-    .chart-container {
-      flex: 1;
-      min-height: 0;
-      width: 100%;
-    }
-
-    .chart-wrapper {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      overflow: visible;
-
-      .chart-container.status-pie {
-        flex: 6;
-        height: 100%;
-        min-width: 0;
-        min-height: 0;
-        overflow: visible;
-        box-sizing: border-box;
-        padding: 2px 4px 2px 2px;
-      }
-
-      .chart-container {
-        flex: 6;
-        height: 100%;
-        min-height: 0;
-      }
-
-      .legend-list {
-        flex: 4;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding-right: 10px;
-
-        .legend-item {
-          display: flex;
-          align-items: center;
-          font-size: 13px;
-
-          .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            margin-right: 8px;
-            flex-shrink: 0;
-          }
-
-          .name { color: #A0B1CE; flex: 1; }
-          .value { color: #FFF; font-weight: bold; font-family: 'Oswald', sans-serif; }
-        }
-      }
-    }
+  gap: 10px;
+  min-height: 0;
+}
+.city-panel { flex: 1.1; }
+.team-panel { flex: 1.4; }
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+}
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  background: rgba(255, 255, 255, 0.022);
+  border-left: 2px solid transparent;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+  &:hover {
+    background: rgba(0, 240, 255, 0.07);
+    border-left-color: var(--neon-cyan);
   }
 }
+.rank {
+  flex-shrink: 0;
+  width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  color: var(--text-low);
+  background: rgba(255, 255, 255, 0.05);
+}
+.rank.top {
+  color: #05070f;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+}
+.info { flex: 1; min-width: 0; }
+.line1 { display: flex; align-items: baseline; gap: 6px; margin-bottom: 3px; }
+.name { font-size: 12px; font-weight: 700; color: var(--text-hi); }
+.city { font-size: 10px; color: #7fe9ff; }
+.genre {
+  font-size: 9.5px; color: var(--text-low);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0 4px; border-radius: 2px;
+}
+.line2 { display: flex; align-items: center; gap: 6px; }
+.bar-track { flex: 1; height: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0891b2, var(--neon-cyan));
+  box-shadow: 0 0 6px rgba(0, 240, 255, 0.6);
+}
+.pct { font-size: 9.5px; color: var(--text-mid); min-width: 30px; text-align: right; }
+.right { flex-shrink: 0; text-align: right; }
+.monthly {
+  font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--text-hi);
+  span { font-family: var(--font-body); font-size: 9px; color: var(--text-low); margin-left: 1px; }
+}
+.status { font-size: 9px; margin-top: 1px; }
+.status.正常 { color: var(--neon-lime); }
+.status.预警 { color: var(--neon-amber); }
 </style>

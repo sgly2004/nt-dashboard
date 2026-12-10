@@ -1,9 +1,7 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, computed } from 'vue';
 import dayjs from 'dayjs';
-import { useDashboardData } from '../../composables/useDashboardData.js';
-
-const { nextDataRefreshLabel } = useDashboardData();
+import { CITIES, TOTALS } from '../../mock/manju.js';
 
 const currentTime = ref('');
 const currentDate = ref('');
@@ -12,9 +10,10 @@ let timer = null;
 const updateTime = () => {
   const now = dayjs();
   currentTime.value = now.format('HH:mm:ss');
-  const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-  currentDate.value = `${now.format('YYYY-MM-DD')} ${weekDays[now.day()]}`;
+  currentDate.value = now.format('YYYY-MM-DD');
 };
+
+const onlineCount = computed(() => TOTALS.teams + 3);
 
 onMounted(() => {
   updateTime();
@@ -28,31 +27,45 @@ onUnmounted(() => {
 
 <template>
   <header class="header">
-    <div class="left">
-      <div class="logo">
-        <span class="icon"></span>
-        <span class="text">岁衍 MaaS</span>
+    <div class="header-side left">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16v10H4z" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M4 7l3.2 4L4 15M20 7l-3.2 4L20 15" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="12" cy="11" r="2.4" fill="currentColor" />
+        </svg>
+        <div class="brand-text">
+          <div class="brand-name">岁衍 MaaS</div>
+          <div class="brand-sub">MANJU PRODUCTION NETWORK</div>
+        </div>
       </div>
-      <div class="status">
-        <span class="dot"></span>
-        <span class="text">系统运行正常</span>
+      <div class="status-chip">
+        <span class="pulse-dot"></span>
+        <span>六城链路正常</span>
       </div>
     </div>
-    
-    <div class="center">
-      <h1 class="main-title">南通结算中心 · 实时调用监控大屏</h1>
+
+    <div class="header-center">
+      <h1 class="title" data-text="漫剧综合看板">漫剧综合看板</h1>
+      <div class="title-sub">承制 · 分发 · 上线 全链路运营态势</div>
     </div>
-    
-    <div class="right">
-      <div class="right-inner">
-        <div class="refresh-hint">
-          <span class="refresh-label">距下次数据刷新</span>
-          <span class="refresh-value">{{ nextDataRefreshLabel }}</span>
-        </div>
-        <div class="time-container">
-          <span class="time">{{ currentTime }}</span>
-          <span class="date">{{ currentDate }}</span>
-        </div>
+
+    <div class="header-side right">
+      <div class="city-chips">
+        <span
+          v-for="c in CITIES"
+          :key="c.name"
+          class="chip"
+          :class="c.role.includes('分发') ? 'role-dist' : 'role-prod'"
+        >{{ c.name }}</span>
+      </div>
+      <div class="clock">
+        <div class="time num">{{ currentTime }}</div>
+        <div class="date num">{{ currentDate }}</div>
+      </div>
+      <div class="online">
+        <div class="online-value num">{{ onlineCount }}</div>
+        <div class="online-label">在线团队</div>
       </div>
     </div>
   </header>
@@ -60,147 +73,209 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .header {
-  height: 64px;
-  flex-shrink: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 30px;
-  background-color: rgba(6, 16, 38, 0.8);
-  border-bottom: 1px solid #113264;
-  box-shadow: 0 4px 20px rgba(0, 222, 255, 0.1);
   position: relative;
-  z-index: 100;
+  flex-shrink: 0;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  background:
+    linear-gradient(180deg, rgba(0, 240, 255, 0.1), transparent 70%),
+    linear-gradient(90deg, rgba(255, 45, 149, 0.07), transparent 35%, transparent 65%, rgba(0, 240, 255, 0.07));
+  border-bottom: 1px solid rgba(0, 240, 255, 0.28);
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
 
-  .left {
-    display: flex;
-    align-items: center;
-    gap: 30px;
-    width: 300px;
-    
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      
-      .icon {
-        width: 24px;
-        height: 24px;
-        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%2300DEFF"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>') no-repeat center;
-      }
-      
-      .text {
-        font-size: 18px;
-        color: #fff;
-        font-weight: bold;
-      }
-    }
-    
-    .status {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      
-      .dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background-color: #00FF7F;
-        box-shadow: 0 0 8px #00FF7F;
-        animation: breathe 2s infinite ease-in-out;
-      }
-      
-      .text {
-        font-size: 14px;
-        color: #A0B1CE;
-      }
-    }
-  }
-
-  .center {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    
-    .main-title {
-      font-size: 32px;
-      font-weight: bold;
-      background: linear-gradient(to right, #00F5FF, #0084FF);
-      -webkit-background-clip: text;
-      color: transparent;
-      text-shadow: 0 0 10px rgba(0, 245, 255, 0.3);
-      letter-spacing: 2px;
-      margin: 0;
-    }
-  }
-
-  .right {
-    min-width: 300px;
-    display: flex;
-    justify-content: flex-end;
-
-    .right-inner {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 24px;
-    }
-
-    .refresh-hint {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 2px;
-      line-height: 1.2;
-      flex-shrink: 0;
-      border-right: 1px solid rgba(0, 222, 255, 0.25);
-      padding-right: 24px;
-      min-height: 48px;
-
-      .refresh-label {
-        font-size: 11px;
-        color: #8BA2C1;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-      }
-
-      .refresh-value {
-        font-size: 20px;
-        font-weight: bold;
-        font-family: 'Oswald', 'DingTalk JinBuTi', sans-serif;
-        color: #7EFFC4;
-        text-shadow: 0 0 8px rgba(126, 255, 196, 0.35);
-      }
-    }
-    
-    .time-container {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 2px;
-      min-height: 48px;
-      
-      .time {
-        font-size: 24px;
-        color: #00F0FF;
-        font-weight: bold;
-        font-family: 'Oswald', sans-serif;
-      }
-      
-      .date {
-        font-size: 12px;
-        color: #A0B1CE;
-      }
-    }
+  &::after {
+    content: '';
+    position: absolute;
+    left: -30%;
+    bottom: -1px;
+    width: 40%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+    animation: sweep 6s linear infinite;
   }
 }
 
-@keyframes breathe {
-  0% { opacity: 0.4; box-shadow: 0 0 4px #00FF7F; }
-  50% { opacity: 1; box-shadow: 0 0 12px #00FF7F; }
-  100% { opacity: 0.4; box-shadow: 0 0 4px #00FF7F; }
+@keyframes sweep {
+  0% { left: -40%; }
+  100% { left: 110%; }
+}
+
+.header-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.header-side.right {
+  justify-content: flex-end;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  color: var(--neon-cyan);
+  filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.8));
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--text-hi);
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+}
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  color: var(--text-low);
+  margin-top: 2px;
+}
+
+.status-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  font-size: 11px;
+  color: var(--neon-lime);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+  border-radius: 2px;
+}
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--neon-lime);
+  box-shadow: 0 0 8px var(--neon-lime);
+  animation: pulse-glow 1.6s ease-in-out infinite;
+}
+
+.header-center {
+  flex-shrink: 0;
+  text-align: center;
+  position: relative;
+  padding: 0 30px;
+}
+
+.title {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #fff;
+  text-shadow:
+    0 0 12px rgba(0, 240, 255, 0.85),
+    0 0 34px rgba(255, 45, 149, 0.45);
+  line-height: 1.1;
+}
+.title::before,
+.title::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.title::before {
+  color: var(--neon-magenta);
+  clip-path: inset(0 0 62% 0);
+  animation: glitch-a 3.2s infinite steps(2);
+}
+.title::after {
+  color: var(--neon-cyan);
+  clip-path: inset(58% 0 0 0);
+  animation: glitch-b 2.7s infinite steps(2);
+}
+@keyframes glitch-a {
+  0%, 88%, 100% { transform: translate(0); }
+  90% { transform: translate(-2px, -1px); }
+  93% { transform: translate(2px, 1px); }
+}
+@keyframes glitch-b {
+  0%, 90%, 100% { transform: translate(0); }
+  92% { transform: translate(2px, 1px); }
+  95% { transform: translate(-2px, -1px); }
+}
+
+.title-sub {
+  margin-top: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  color: var(--text-low);
+  font-family: var(--font-mono);
+}
+
+.city-chips {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  max-width: 330px;
+}
+.chip {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  letter-spacing: 0.06em;
+  border: 1px solid transparent;
+}
+.chip.role-prod {
+  color: #7fe9ff;
+  border-color: rgba(0, 240, 255, 0.3);
+  background: rgba(0, 240, 255, 0.07);
+}
+.chip.role-dist {
+  color: #ff8dc4;
+  border-color: rgba(255, 45, 149, 0.32);
+  background: rgba(255, 45, 149, 0.07);
+}
+
+.clock {
+  text-align: right;
+}
+.time {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  text-shadow: var(--glow-cyan);
+  line-height: 1;
+}
+.date {
+  font-size: 10px;
+  color: var(--text-low);
+  margin-top: 3px;
+}
+
+.online {
+  text-align: center;
+  padding: 5px 12px;
+  border-left: 1px solid rgba(0, 240, 255, 0.2);
+}
+.online-value {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--neon-magenta);
+  text-shadow: var(--glow-magenta);
+  line-height: 1;
+}
+.online-label {
+  font-size: 10px;
+  color: var(--text-low);
+  margin-top: 3px;
 }
 </style>
